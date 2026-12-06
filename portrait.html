@@ -203,7 +203,7 @@ textarea.f{resize:vertical;min-height:72px}
 </div>
 <span class="sc sub-h">How you’ll get them</span>
 <div class="choices" role="radiogroup" aria-label="Delivery" style="margin-top:10px">
-<label class="choice"><input type="radio" name="delivery" value="mail" checked><span><b>Mail it to me</b><small>US only · shipping calculated below</small></span></label>
+<label class="choice"><input type="radio" name="delivery" value="mail" checked><span><b>Mail it to me</b><small>US only · $4 regular, $14 rush (tracked)</small></span></label>
 <label class="choice"><input type="radio" name="delivery" value="pickup"><span><b>Pick up in Ann Arbor</b><small>Free</small></span></label>
 </div>
 <div class="two">
@@ -279,8 +279,8 @@ const PRICE = 25;                  // dollars per face
 const ETA = 'about 2 weeks';        // regular turnaround, shown as "Receive in …"
 const RUSH_ETA = 'about 1 week';    // rush turnaround
 const RUSH_FEE = 20;                // flat rush fee, dollars
-const SHIP_REGULAR = n => n <= 4 ? 8 : 12;   // USPS Ground Advantage, rigid mailer: up to 4 portraits $8, 5+ $12
-const SHIP_RUSH = n => n <= 4 ? 14 : 18;     // USPS Priority Mail: up to 4 portraits $14, 5+ $18
+const SHIP_REGULAR = n => 4;   // USPS First-Class large envelope with a thin stiffener (~$2 postage + materials), anywhere in the US
+const SHIP_RUSH = n => 14;     // USPS Priority Mail Flat Rate Envelope ($12.90; $13.90 holiday pricing), tracked
 const MAX_FACES = 30;
 const FORM = 'https://formspree.io/f/xpppygzw';   // needs a Formspree plan with file uploads
 const LIVE = /bosqueoscuro\.com$/.test(location.hostname);
@@ -374,7 +374,7 @@ function update(){
   $('vPortraits').textContent = money(t.art);
   $('rowRush').hidden = !rush();
   $('vRush').textContent = money(t.rf);
-  $('kShip').textContent = mail() ? (rush() ? 'Shipping, Priority' : 'Shipping, Ground') : 'Shipping';
+  $('kShip').textContent = mail() ? (rush() ? 'Shipping, Priority' : 'Shipping, First-Class') : 'Shipping';
   $('vShip').textContent = mail() ? money(t.ship) : 'Pickup, free';
   $('vTotal').textContent = $('vTotal2').textContent = money(t.total);
   check();
@@ -435,7 +435,7 @@ $('order').addEventListener('submit', async e => {
       fd.append('faces_marked', marks.length);
       fd.append('portraits_cost', money(t.art));
       fd.append('speed', rush() ? `Rush (${RUSH_ETA}), ${money(t.rf)}` : `Regular (${ETA})`);
-      fd.append('shipping', mail() ? `${money(t.ship)} ${rush() ? 'Priority Mail' : 'Ground Advantage'}` : 'Pickup');
+      fd.append('shipping', mail() ? `${money(t.ship)} ${rush() ? 'Priority Mail Flat Rate Envelope' : 'First-Class large envelope'}` : 'Pickup');
       fd.append('total', money(t.total));
       fd.append('face_positions', marks.map((m,i) => `${i+1}: ${Math.round(m.x*100)}% across, ${Math.round(m.y*100)}% down`).join('; '));
       fd.append('_subject', `${rush() ? 'RUSH ' : ''}Portrait order ${code}: ${t.n} portrait${t.n>1?'s':''}, ${money(t.total)}`);
