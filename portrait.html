@@ -91,6 +91,15 @@ textarea.f{resize:vertical;min-height:72px}
 .choice b{font-weight:500;display:block}
 .choice small{font-size:16px;color:var(--mute)}
 
+.sub-h{margin-top:28px;display:block}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--ink);flex:none}
+.stepper button{width:44px;height:44px;border:0;background:transparent;font:inherit;font-size:22px;cursor:pointer;color:var(--ink)}
+.stepper button:hover{background:var(--ink);color:var(--paper)}
+.stepper button:disabled{opacity:.3;cursor:default;background:transparent;color:var(--ink)}
+.stepper output{min-width:44px;text-align:center;font-family:'Fraunces',Georgia,serif;font-size:22px}
+.row.faces{align-items:center}
+.row.faces .dots{transform:none}
+.row small{display:block;font-size:15px;color:var(--mute);font-style:italic}
 .slip{margin-top:24px;background:var(--card);border:1px solid var(--line);padding:24px 28px}
 .row{display:flex;align-items:baseline;gap:12px;padding:6px 0}
 .row .dots{flex:1;border-bottom:1px dotted rgba(43,36,32,.4);transform:translateY(-5px)}
@@ -131,6 +140,9 @@ textarea.f{resize:vertical;min-height:72px}
 .two,.three,.choices{grid-template-columns:1fr}
 .slip{padding:20px}
 .part{margin-top:56px}
+.row.faces{flex-wrap:wrap;row-gap:10px}
+.row.faces .k{flex:1 1 100%}
+.row.faces .dots{display:none}
 }
 </style>
 </head>
@@ -154,7 +166,7 @@ textarea.f{resize:vertical;min-height:72px}
 <p class="price">$25/face <span>+ shipping</span></p>
 <ul class="gets">
 <li>One original 5×7 portrait for each face, painted by hand in watercolor &amp; ink</li>
-<li id="eta">Receive in about 2 weeks</li>
+<li id="eta"></li>
 </ul>
 </div>
 </section>
@@ -184,8 +196,14 @@ textarea.f{resize:vertical;min-height:72px}
 
 <section class="part" id="p2">
 <div class="part-h"><span class="n">II.</span><h2 class="serif">Delivery</h2></div>
-<div class="choices" role="radiogroup" aria-label="Delivery">
-<label class="choice"><input type="radio" name="delivery" value="mail" checked><span><b>Mail it to me</b><small id="shipNote"></small></span></label>
+<span class="sc sub-h">Speed</span>
+<div class="choices" role="radiogroup" aria-label="Speed" style="margin-top:10px">
+<label class="choice"><input type="radio" name="speed" value="regular" checked><span><b>Regular</b><small id="etaReg"></small></span></label>
+<label class="choice"><input type="radio" name="speed" value="rush"><span><b>Rush</b><small id="etaRush"></small></span></label>
+</div>
+<span class="sc sub-h">How you’ll get them</span>
+<div class="choices" role="radiogroup" aria-label="Delivery" style="margin-top:10px">
+<label class="choice"><input type="radio" name="delivery" value="mail" checked><span><b>Mail it to me</b><small>US only · shipping calculated below</small></span></label>
 <label class="choice"><input type="radio" name="delivery" value="pickup"><span><b>Pick up in Ann Arbor</b><small>Free</small></span></label>
 </div>
 <div class="two">
@@ -205,8 +223,10 @@ textarea.f{resize:vertical;min-height:72px}
 <section class="part" id="p3">
 <div class="part-h"><span class="n">III.</span><h2 class="serif">Pay &amp; send</h2></div>
 <div class="slip">
-<div class="row"><span class="k" id="kPortraits">Portraits</span><span class="dots"></span><span class="v" id="vPortraits">$0</span></div>
-<div class="row"><span class="k">Shipping</span><span class="dots"></span><span class="v" id="vShip">$0</span></div>
+<div class="row faces"><span class="k">Number of faces<small id="facesNote">Filled in from your marks. Adjust if needed.</small></span><span class="dots"></span><span class="stepper"><button type="button" id="minus" aria-label="One fewer face">−</button><output id="nFaces" aria-live="polite">0</output><button type="button" id="plus" aria-label="One more face">+</button></span></div>
+<div class="row"><span class="k" id="kPortraits">Portraits × $25</span><span class="dots"></span><span class="v" id="vPortraits">$0</span></div>
+<div class="row" id="rowRush" hidden><span class="k">Rush</span><span class="dots"></span><span class="v" id="vRush">$0</span></div>
+<div class="row"><span class="k" id="kShip">Shipping</span><span class="dots"></span><span class="v" id="vShip">$0</span></div>
 <div class="row total"><span class="k">Total</span><span class="dots"></span><span class="v" id="vTotal">$0</span></div>
 <div class="venmo">
 <span class="sc">Pay on Venmo</span>
@@ -234,6 +254,7 @@ textarea.f{resize:vertical;min-height:72px}
 <div class="slip">
 <div class="row"><span class="k">Order</span><span class="dots"></span><span class="v code" id="dCode"></span></div>
 <div class="row"><span class="k" id="dK"></span><span class="dots"></span><span class="v" id="dPortraits"></span></div>
+<div class="row" id="dRowRush" hidden><span class="k">Rush</span><span class="dots"></span><span class="v" id="dRush"></span></div>
 <div class="row"><span class="k">Shipping</span><span class="dots"></span><span class="v" id="dShip"></span></div>
 <div class="row total"><span class="k">Total</span><span class="dots"></span><span class="v" id="dTotal"></span></div>
 </div>
@@ -255,9 +276,12 @@ textarea.f{resize:vertical;min-height:72px}
 /* ---- settings: change these ---- */
 const VENMO = '';                  // Jasmin's Venmo username, without the @
 const PRICE = 25;                  // dollars per face
-const ETA = 'about 2 weeks';       // shown as "Receive in …"
-const SHIPPING = n => n <= 4 ? 8 : 12;   // US mail in a rigid mailer: up to 4 portraits $8, 5–12 portraits $12
-const MAX_FACES = 12;
+const ETA = 'about 2 weeks';        // regular turnaround, shown as "Receive in …"
+const RUSH_ETA = 'about 1 week';    // rush turnaround
+const RUSH_FEE = 20;                // flat rush fee, dollars
+const SHIP_REGULAR = n => n <= 4 ? 8 : 12;   // USPS Ground Advantage, rigid mailer: up to 4 portraits $8, 5+ $12
+const SHIP_RUSH = n => n <= 4 ? 14 : 18;     // USPS Priority Mail: up to 4 portraits $14, 5+ $18
+const MAX_FACES = 30;
 const FORM = 'https://formspree.io/f/xpppygzw';   // needs a Formspree plan with file uploads
 const LIVE = /bosqueoscuro\.com$/.test(location.hostname);
 
@@ -265,9 +289,11 @@ const $ = id => document.getElementById(id);
 const track = (n,d) => { try { if (window.umami) umami.track(n,d); } catch(_){} };
 const money = n => '$' + n.toLocaleString('en-US');
 const code = 'BO-' + Array.from({length:4}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
-let photo = null, photoURL = '', marks = [], markedOnce = false;
+let photo = null, photoURL = '', marks = [], markedOnce = false, faces = 0;
 
-$('eta').textContent = 'Receive in ' + ETA;
+$('eta').textContent = `Receive in ${ETA}, or ${RUSH_ETA} with rush`;
+$('etaReg').textContent = 'Receive in ' + ETA;
+$('etaRush').textContent = `Receive in ${RUSH_ETA} · +${money(RUSH_FEE)}`;
 $('code').textContent = code;
 const h = $('handle');
 if (VENMO) { h.textContent = '@' + VENMO; $('venmoBtn').href = 'https://venmo.com/u/' + encodeURIComponent(VENMO); }
@@ -293,6 +319,8 @@ function takeFile(f){
 }
 $('file').addEventListener('change', e => takeFile(e.target.files[0]));
 $('change').addEventListener('click', () => { $('file').value=''; $('drop').hidden = false; $('faces').hidden = true; photo = null; marks = []; draw(); });
+$('minus').addEventListener('click', () => { faces = Math.max(0, faces-1); update(); });
+$('plus').addEventListener('click', () => { faces = Math.min(MAX_FACES, faces+1); update(); track('order-faces-adjusted'); });
 const drop = $('drop');
 ['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
@@ -301,7 +329,7 @@ drop.addEventListener('drop', e => takeFile(e.dataTransfer.files[0]));
 /* ---- faces ---- */
 const board = $('board');
 board.addEventListener('click', e => {
-  if (e.target.closest('.mark') || marks.length >= MAX_FACES) return;
+  if (e.target.closest('.mark') || marks.length >= 12) return;
   const r = $('boardImg').getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
   if (x < 0 || x > 1 || y < 0 || y > 1) return;
@@ -320,31 +348,40 @@ function draw(){
     board.appendChild(b);
   });
   const n = marks.length;
-  $('count').textContent = n ? `${n} portrait${n>1?'s':''} · ${money(n*PRICE)}` + (n >= MAX_FACES ? ' (most for one photo)' : '') : 'Tap a face to begin';
+  $('count').textContent = n ? `${n} portrait${n>1?'s':''} · ${money(n*PRICE)}` + (n >= 12 ? ' (most marks for one photo)' : '') : 'Tap a face to begin';
   $('undo').disabled = !n;
+  faces = n;
   update();
 }
 
 /* ---- delivery & totals ---- */
 const mail = () => document.querySelector('input[name=delivery]:checked').value === 'mail';
+const rush = () => document.querySelector('input[name=speed]:checked').value === 'rush';
 document.querySelectorAll('input[name=delivery]').forEach(r => r.addEventListener('change', () => { update(); track('order-delivery', {method: r.value}); }));
+document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { update(); track('order-speed', {speed: r.value}); }));
 function totals(){
-  const n = marks.length, art = n*PRICE, ship = mail() && n ? SHIPPING(n) : 0;
-  return {n, art, ship, total: art + ship};
+  const n = faces, art = n*PRICE, rf = rush() && n ? RUSH_FEE : 0;
+  const ship = mail() && n ? (rush() ? SHIP_RUSH(n) : SHIP_REGULAR(n)) : 0;
+  return {n, art, rf, ship, total: art + rf + ship};
 }
 function update(){
   const t = totals();
   $('addr').hidden = !mail();
-  $('shipNote').textContent = t.n ? `${money(SHIPPING(t.n))} for ${t.n} portrait${t.n>1?'s':''}, US only` : '$8 for up to 4 portraits, $12 for 5 or more · US only';
-  $('kPortraits').textContent = t.n ? `${t.n} portrait${t.n>1?'s':''} × ${money(PRICE)}` : 'Portraits';
+  $('nFaces').textContent = t.n;
+  $('minus').disabled = t.n <= 0; $('plus').disabled = t.n >= MAX_FACES;
+  $('facesNote').textContent = !photo ? 'Upload a photo above to begin.' : (t.n === marks.length ? 'Filled in from your marks. Adjust if needed.' : `You marked ${marks.length}. Jasmin will confirm which faces by email.`);
+  $('kPortraits').textContent = `${t.n} portrait${t.n===1?'':'s'} × ${money(PRICE)}`;
   $('vPortraits').textContent = money(t.art);
+  $('rowRush').hidden = !rush();
+  $('vRush').textContent = money(t.rf);
+  $('kShip').textContent = mail() ? (rush() ? 'Shipping, Priority' : 'Shipping, Ground') : 'Shipping';
   $('vShip').textContent = mail() ? money(t.ship) : 'Pickup, free';
   $('vTotal').textContent = $('vTotal2').textContent = money(t.total);
   check();
 }
 function missing(){
   const m = [];
-  if (!photo) m.push('a photo'); else if (!marks.length) m.push('at least one face');
+  if (!photo) m.push('a photo'); else if (!faces) m.push('at least one face');
   if (!$('name').value.trim()) m.push('your name');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('email').value.trim())) m.push('your email');
   if (mail() && !($('street').value.trim() && $('city').value.trim() && $('state').value.trim() && $('zip').value.trim())) m.push('your address');
@@ -395,24 +432,27 @@ $('order').addEventListener('submit', async e => {
       const fd = new FormData($('order'));
       fd.append('order', code);
       fd.append('portraits', t.n);
+      fd.append('faces_marked', marks.length);
       fd.append('portraits_cost', money(t.art));
-      fd.append('shipping', mail() ? money(t.ship) : 'Pickup');
+      fd.append('speed', rush() ? `Rush (${RUSH_ETA}), ${money(t.rf)}` : `Regular (${ETA})`);
+      fd.append('shipping', mail() ? `${money(t.ship)} ${rush() ? 'Priority Mail' : 'Ground Advantage'}` : 'Pickup');
       fd.append('total', money(t.total));
       fd.append('face_positions', marks.map((m,i) => `${i+1}: ${Math.round(m.x*100)}% across, ${Math.round(m.y*100)}% down`).join('; '));
-      fd.append('_subject', `Portrait order ${code}: ${t.n} portrait${t.n>1?'s':''}, ${money(t.total)}`);
+      fd.append('_subject', `${rush() ? 'RUSH ' : ''}Portrait order ${code}: ${t.n} portrait${t.n>1?'s':''}, ${money(t.total)}`);
       fd.append('photo', photo, photo.name);
       const marked = await markedImage();
       if (marked) fd.append('photo_marked', marked, code + '-marked.jpg');
       const r = await fetch(FORM, {method:'POST', body:fd, headers:{'Accept':'application/json'}});
       if (!r.ok) throw new Error('send');
     }
-    track('order-submitted', {portraits: t.n, total: t.total, delivery: mail() ? 'mail' : 'pickup'});
+    track('order-submitted', {portraits: t.n, total: t.total, delivery: mail() ? 'mail' : 'pickup', speed: rush() ? 'rush' : 'regular'});
+    $('dRowRush').hidden = !rush(); $('dRush').textContent = money(t.rf);
     $('dCode').textContent = code;
     $('dK').textContent = `${t.n} portrait${t.n>1?'s':''} × ${money(PRICE)}`;
     $('dPortraits').textContent = money(t.art);
     $('dShip').textContent = mail() ? money(t.ship) : 'Pickup, free';
     $('dTotal').textContent = money(t.total);
-    $('doneMsg').textContent = `Thank you, ${$('name').value.trim()}. Jasmin will email ${$('email').value.trim()} once she’s matched your Venmo payment. You’ll receive your portraits in ${ETA}.`;
+    $('doneMsg').textContent = `Thank you, ${$('name').value.trim()}. Jasmin will email ${$('email').value.trim()} once she’s matched your Venmo payment. You’ll receive your portraits in ${rush() ? RUSH_ETA : ETA}.`;
     $('previewNote').hidden = LIVE;
     $('page').hidden = true; $('done').hidden = false;
     window.scrollTo({top:0, behavior:'smooth'});
