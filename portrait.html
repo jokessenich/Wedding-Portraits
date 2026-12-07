@@ -109,6 +109,9 @@ textarea.f{resize:vertical;min-height:72px}
 .row.total .k,.row.total .v{font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:30px}
 .venmo{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
 .venmo p{margin-top:6px}
+.venmo-in{display:grid;grid-template-columns:190px minmax(0,1fr);gap:24px;align-items:center;margin-top:12px}
+.qr{width:190px;height:auto;display:block;border:1px solid var(--line);background:#fff}
+.qr-cap{display:block;margin-top:6px;font-size:14px;font-style:italic;color:var(--mute);text-align:center}
 .code{font-family:'Fraunces',Georgia,serif;letter-spacing:.06em;white-space:nowrap}
 .handle.blank{font-style:italic;color:var(--err)}
 .btns{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
@@ -141,6 +144,8 @@ textarea.f{resize:vertical;min-height:72px}
 .two,.three,.choices{grid-template-columns:1fr}
 .slip{padding:20px}
 .part{margin-top:56px}
+.venmo-in{grid-template-columns:1fr}
+.qr-wrap{display:none}
 .row.faces{flex-wrap:wrap;row-gap:10px}
 .row.faces .k{flex:1 1 100%}
 .row.faces .dots{display:none}
@@ -231,11 +236,16 @@ textarea.f{resize:vertical;min-height:72px}
 <div class="row total"><span class="k">Total</span><span class="dots"></span><span class="v" id="vTotal">$0</span></div>
 <div class="venmo">
 <span class="sc">Pay on Venmo</span>
-<p>Send <strong id="vTotal2">$0</strong> to <span class="handle" id="handle"></span> with the note <span class="code" id="code"></span></p>
+<div class="venmo-in">
+<figure style="margin:0" class="qr-wrap"><img class="qr" src="venmo-qr.jpg" alt="Venmo QR code for @Jasmin-Iskandar" width="480" height="580"><figcaption class="qr-cap">Scan with your phone</figcaption></figure>
+<div>
+<p style="margin-top:0">Send <strong id="vTotal2">$0</strong> to <span class="handle" id="handle"></span> with the note <span class="code" id="code"></span></p>
 <div class="btns">
 <a class="btn" id="venmoBtn" href="https://venmo.com" target="_blank" rel="noopener" data-umami-event="order-open-venmo">Open Venmo</a>
 <button type="button" class="btn line" id="copy">Copy the note</button>
 <span class="copied" id="copied" aria-live="polite"></span>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -275,7 +285,7 @@ textarea.f{resize:vertical;min-height:72px}
 <script>
 {
 /* ---- settings: change these ---- */
-const VENMO = '';                  // Jasmin's Venmo username, without the @
+const VENMO = 'Jasmin-Iskandar';   // Jasmin's Venmo username, without the @
 const PRICE = 25;                  // dollars per face
 const ETA = 'about 2 weeks';        // regular turnaround, shown as "Receive in …"
 const RUSH_ETA = 'about 1 week';    // rush turnaround
