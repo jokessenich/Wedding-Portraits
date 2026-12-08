@@ -232,7 +232,6 @@ textarea.f{resize:vertical;min-height:72px}
 <section class="part" id="p3">
 <div class="part-h"><span class="n">III.</span><h2 class="serif">Pay &amp; send</h2></div>
 <div class="slip">
-<div class="row faces"><span class="k">Number of faces<small id="facesNote">Filled in from your marks. Adjust if needed.</small></span><span class="dots"></span><span class="stepper"><button type="button" id="minus" aria-label="One fewer face">−</button><output id="nFaces" aria-live="polite">0</output><button type="button" id="plus" aria-label="One more face">+</button></span></div>
 <div class="row"><span class="k" id="kPortraits">Portraits × $25</span><span class="dots"></span><span class="v" id="vPortraits">$0</span></div>
 <div class="row" id="rowRush" hidden><span class="k">Rush</span><span class="dots"></span><span class="v" id="vRush">$0</span></div>
 <div class="row"><span class="k" id="kShip">Shipping</span><span class="dots"></span><span class="v" id="vShip">$0</span></div>
@@ -333,8 +332,7 @@ function takeFile(f){
 }
 $('file').addEventListener('change', e => takeFile(e.target.files[0]));
 $('change').addEventListener('click', () => { $('file').value=''; $('drop').hidden = false; $('faces').hidden = true; photo = null; marks = []; draw(); });
-$('minus').addEventListener('click', () => { faces = Math.max(0, faces-1); update(); });
-$('plus').addEventListener('click', () => { faces = Math.min(MAX_FACES, faces+1); update(); track('order-faces-adjusted'); });
+
 const drop = $('drop');
 ['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
@@ -381,10 +379,7 @@ function totals(){
 function update(){
   const t = totals();
   $('addr').hidden = !mail();
-  $('nFaces').textContent = t.n;
-  $('minus').disabled = t.n <= 0; $('plus').disabled = t.n >= MAX_FACES;
-  $('facesNote').textContent = !photo ? 'Upload a photo above to begin.' : (t.n === marks.length ? 'Filled in from your marks. Adjust if needed.' : `You marked ${marks.length}. Jasmin will confirm which faces by email.`);
-  $('kPortraits').textContent = `${t.n} portrait${t.n===1?'':'s'} × ${money(PRICE)}`;
+  $('kPortraits').textContent = t.n ? `${t.n} portrait${t.n===1?'':'s'} × ${money(PRICE)}` : 'Portraits (mark faces above)';
   $('vPortraits').textContent = money(t.art);
   $('rowRush').hidden = !rush();
   $('vRush').textContent = money(t.rf);
