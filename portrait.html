@@ -108,6 +108,10 @@ textarea.f{resize:vertical;min-height:72px}
 .row .v{white-space:nowrap}
 .row.total{border-top:1px solid var(--line);margin-top:8px;padding-top:14px}
 .row.total .k,.row.total .v{font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:30px}
+.pay{margin-top:28px}
+.pay .choices{margin-top:10px}
+.venmo-slip{margin-top:16px}
+.paynote{margin-top:10px;font-size:16px;font-style:italic;color:var(--mute)}
 .venmo{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
 .venmo p{margin-top:6px}
 .venmo-in{display:grid;grid-template-columns:190px minmax(0,1fr);gap:24px;align-items:center;margin-top:12px}
@@ -236,7 +240,18 @@ textarea.f{resize:vertical;min-height:72px}
 <div class="row" id="rowRush" hidden><span class="k">Rush</span><span class="dots"></span><span class="v" id="vRush">$0</span></div>
 <div class="row"><span class="k" id="kShip">Shipping</span><span class="dots"></span><span class="v" id="vShip">$0</span></div>
 <div class="row total"><span class="k">Total</span><span class="dots"></span><span class="v" id="vTotal">$0</span></div>
-<div class="venmo">
+</div>
+<div class="pay">
+<span class="sc">How would you like to pay?</span>
+<div class="choices" role="radiogroup" aria-label="Payment">
+<label class="choice"><input type="radio" name="paywith" value="card" checked><span><b>Card</b><small>Apple Pay, Google Pay or card, through Square</small></span></label>
+<label class="choice"><input type="radio" name="paywith" value="venmo"><span><b>Venmo</b><small>To @Jasmin-Iskandar</small></span></label>
+</div>
+<p class="paynote" id="cardNote">You’ll pay on Square’s secure page next, then come straight back here.</p>
+</div>
+<div id="venmoBox" hidden>
+<div class="slip venmo-slip">
+<div class="venmo" style="margin-top:0;padding-top:0;border-top:0">
 <span class="sc">Pay on Venmo</span>
 <div class="venmo-in">
 <figure style="margin:0" class="qr-wrap"><img class="qr" src="venmo-qr.jpg" alt="Venmo QR code for @Jasmin-Iskandar" width="480" height="580"><figcaption class="qr-cap">Scan with your phone</figcaption></figure>
@@ -253,7 +268,8 @@ textarea.f{resize:vertical;min-height:72px}
 </div>
 <label class="fl">Your Venmo username<input class="f" type="text" name="venmo_username" id="vuser" placeholder="@your-name" autocomplete="off"></label>
 <label class="check"><input type="checkbox" id="paid"> I've sent the payment on Venmo</label>
-<button type="submit" class="btn send" id="send" disabled>Send my order</button>
+</div>
+<button type="submit" class="btn send" id="send" disabled>Continue to payment</button>
 <p class="need" id="need" aria-live="polite"></p>
 <p class="err" id="errSend" role="alert" hidden></p>
 </section>
@@ -369,6 +385,8 @@ function draw(){
 /* ---- delivery & totals ---- */
 const mail = () => document.querySelector('input[name=delivery]:checked').value === 'mail';
 const rush = () => document.querySelector('input[name=speed]:checked').value === 'rush';
+const card = () => document.querySelector('input[name=paywith]:checked').value === 'card';
+document.querySelectorAll('input[name=paywith]').forEach(r => r.addEventListener('change', () => { update(); track('order-paywith', {method: r.value}); }));
 document.querySelectorAll('input[name=delivery]').forEach(r => r.addEventListener('change', () => { update(); track('order-delivery', {method: r.value}); }));
 document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { update(); track('order-speed', {speed: r.value}); }));
 function totals(){
@@ -386,6 +404,8 @@ function update(){
   $('kShip').textContent = mail() ? (rush() ? 'Shipping, Priority' : 'Shipping, First-Class') : 'Shipping';
   $('vShip').textContent = mail() ? money(t.ship) : 'Pickup, free';
   $('vTotal').textContent = $('vTotal2').textContent = money(t.total);
+  $('venmoBox').hidden = card(); $('cardNote').hidden = !card();
+  $('send').textContent = card() ? 'Continue to payment' : 'Send my order';
   check();
 }
 function missing(){
@@ -394,8 +414,8 @@ function missing(){
   if (!$('name').value.trim()) m.push('your name');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('email').value.trim())) m.push('your email');
   if (mail() && !($('street').value.trim() && $('city').value.trim() && $('state').value.trim() && $('zip').value.trim())) m.push('your address');
-  if (!$('vuser').value.trim()) m.push('your Venmo username');
-  if (!$('paid').checked) m.push('a tick once you’ve paid');
+  if (!card() && !$('vuser').value.trim()) m.push('your Venmo username');
+  if (!card() && !$('paid').checked) m.push('a tick once you’ve paid');
   return m;
 }
 function check(){
@@ -430,47 +450,90 @@ function markedImage(){
     c.toBlob(b => res(b), 'image/jpeg', .88);
   });
 }
+function showDone(o, msg){
+  $('dRowRush').hidden = !o.rush; $('dRush').textContent = money(o.rf);
+  $('dCode').textContent = o.code;
+  $('dK').textContent = `${o.n} portrait${o.n>1?'s':''} × ${money(PRICE)}`;
+  $('dPortraits').textContent = money(o.art);
+  $('dShip').textContent = o.mail ? money(o.ship) : 'Pickup, free';
+  $('dTotal').textContent = money(o.total);
+  $('doneMsg').textContent = msg;
+  $('previewNote').hidden = LIVE;
+  $('page').hidden = true; $('done').hidden = false;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+async function sendForm(t, payment, extra){
+  const fd = new FormData($('order'));
+  if (card()) { fd.delete('venmo_username'); }
+  fd.append('order', code);
+  fd.append('payment', payment);
+  fd.append('portraits', t.n);
+  fd.append('faces_marked', marks.length);
+  fd.append('portraits_cost', money(t.art));
+  fd.append('speed', rush() ? `Rush (${RUSH_ETA}), ${money(t.rf)}` : `Regular (${ETA})`);
+  fd.append('shipping', mail() ? `${money(t.ship)} ${rush() ? 'Priority Mail Flat Rate Envelope' : 'First-Class large envelope'}` : 'Pickup');
+  fd.append('total', money(t.total));
+  fd.append('face_positions', marks.map((m,i) => `${i+1}: ${Math.round(m.x*100)}% across, ${Math.round(m.y*100)}% down`).join('; '));
+  Object.entries(extra || {}).forEach(([k,v]) => fd.append(k, v));
+  fd.append('_subject', `${rush() ? 'RUSH ' : ''}Portrait order ${code}: ${t.n} portrait${t.n>1?'s':''}, ${money(t.total)}, ${card() ? 'card (confirm in Square)' : 'Venmo'}`);
+  fd.append('photo', photo, photo.name);
+  const marked = await markedImage();
+  if (marked) fd.append('photo_marked', marked, code + '-marked.jpg');
+  const r = await fetch(FORM, {method:'POST', body:fd, headers:{'Accept':'application/json'}});
+  if (!r.ok) throw new Error('send');
+}
+let leaving = false;
 $('order').addEventListener('submit', async e => {
   e.preventDefault();
   if (missing().length) return check();
   $('errSend').hidden = true;
-  const t = totals(), btn = $('send');
-  btn.disabled = true; btn.textContent = 'Sending…';
+  const t = totals(), btn = $('send'), label = btn.textContent;
+  const o = {code, n:t.n, art:t.art, rf:t.rf, ship:t.ship, total:t.total, rush:rush(), mail:mail(), name:$('name').value.trim(), email:$('email').value.trim()};
+  const eta = rush() ? RUSH_ETA : ETA;
+  btn.disabled = true; btn.textContent = card() ? 'Opening checkout…' : 'Sending…';
   try {
-    if (LIVE) {
-      const fd = new FormData($('order'));
-      fd.append('order', code);
-      fd.append('portraits', t.n);
-      fd.append('faces_marked', marks.length);
-      fd.append('portraits_cost', money(t.art));
-      fd.append('speed', rush() ? `Rush (${RUSH_ETA}), ${money(t.rf)}` : `Regular (${ETA})`);
-      fd.append('shipping', mail() ? `${money(t.ship)} ${rush() ? 'Priority Mail Flat Rate Envelope' : 'First-Class large envelope'}` : 'Pickup');
-      fd.append('total', money(t.total));
-      fd.append('face_positions', marks.map((m,i) => `${i+1}: ${Math.round(m.x*100)}% across, ${Math.round(m.y*100)}% down`).join('; '));
-      fd.append('_subject', `${rush() ? 'RUSH ' : ''}Portrait order ${code}: ${t.n} portrait${t.n>1?'s':''}, ${money(t.total)}`);
-      fd.append('photo', photo, photo.name);
-      const marked = await markedImage();
-      if (marked) fd.append('photo_marked', marked, code + '-marked.jpg');
-      const r = await fetch(FORM, {method:'POST', body:fd, headers:{'Accept':'application/json'}});
-      if (!r.ok) throw new Error('send');
+    if (card()) {
+      track('order-checkout-started', {portraits: t.n, total: t.total});
+      if (!LIVE) return showDone(o, `Preview: on the live site this opens Square’s checkout for ${money(t.total)}, then returns here.`);
+      const r = await fetch('/api/checkout', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({code, faces:t.n, speed: rush() ? 'rush' : 'regular', delivery: mail() ? 'mail' : 'pickup', email:o.email})});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.url) throw new Error('checkout');
+      if (j.total !== t.total*100) throw new Error('total');
+      await sendForm(t, `Card via Square, ${money(t.total)}. Confirm the payment for ${code} in Square.`, {square_order_id: j.order_id || ''});
+      try { sessionStorage.setItem('bo-order', JSON.stringify(o)); } catch(_) {}
+      track('order-submitted', {portraits: t.n, total: t.total, delivery: mail() ? 'mail' : 'pickup', speed: rush() ? 'rush' : 'regular', pay: 'card'});
+      leaving = true;
+      location.href = j.url;
+      return;
     }
-    track('order-submitted', {portraits: t.n, total: t.total, delivery: mail() ? 'mail' : 'pickup', speed: rush() ? 'rush' : 'regular'});
-    $('dRowRush').hidden = !rush(); $('dRush').textContent = money(t.rf);
-    $('dCode').textContent = code;
-    $('dK').textContent = `${t.n} portrait${t.n>1?'s':''} × ${money(PRICE)}`;
-    $('dPortraits').textContent = money(t.art);
-    $('dShip').textContent = mail() ? money(t.ship) : 'Pickup, free';
-    $('dTotal').textContent = money(t.total);
-    $('doneMsg').textContent = `Thank you, ${$('name').value.trim()}. Jasmin will email ${$('email').value.trim()} once she’s matched your Venmo payment. You’ll receive your portraits in ${rush() ? RUSH_ETA : ETA}.`;
-    $('previewNote').hidden = LIVE;
-    $('page').hidden = true; $('done').hidden = false;
-    window.scrollTo({top:0, behavior:'smooth'});
+    if (LIVE) await sendForm(t, `Venmo from ${$('vuser').value.trim()}`);
+    track('order-submitted', {portraits: t.n, total: t.total, delivery: mail() ? 'mail' : 'pickup', speed: rush() ? 'rush' : 'regular', pay: 'venmo'});
+    showDone(o, `Thank you, ${o.name}. Jasmin will email ${o.email} once she’s matched your Venmo payment. You’ll receive your portraits in ${eta}.`);
   } catch(_) {
-    track('order-failed', {portraits: t.n});
-    showErr('errSend','Something went wrong sending your order. Please try again, or email jasmin@bosqueoscuro.com.');
-    btn.disabled = false;
-  } finally { btn.textContent = 'Send my order'; }
+    track('order-failed', {portraits: t.n, pay: card() ? 'card' : 'venmo'});
+    showErr('errSend', card()
+      ? 'We couldn’t open the card checkout. Please try again, choose Venmo, or email jasmin@bosqueoscuro.com.'
+      : 'Something went wrong sending your order. Please try again, or email jasmin@bosqueoscuro.com.');
+  } finally { if (!leaving) { btn.disabled = false; btn.textContent = label; check(); } }
 });
+
+/* ---- back from Square ---- */
+const paid = new URLSearchParams(location.search).get('paid');
+if (paid && /^BO-[A-Z0-9]{4}$/.test(paid)) {
+  let o = null;
+  try { o = JSON.parse(sessionStorage.getItem('bo-order') || 'null'); } catch(_) {}
+  history.replaceState(null, '', location.pathname);
+  if (o && o.code === paid) {
+    track('order-paid', {portraits: o.n, total: o.total});
+    showDone(o, `Thank you, ${o.name}. Your payment went through and Jasmin has your order. A receipt is on its way to ${o.email}. You’ll receive your portraits in ${o.rush ? RUSH_ETA : ETA}.`);
+    try { sessionStorage.removeItem('bo-order'); } catch(_) {}
+  } else {
+    $('page').hidden = true; $('done').hidden = false;
+    $('done').querySelector('.slip').hidden = true;
+    $('doneMsg').textContent = `Thank you. Your payment for order ${paid} went through and Jasmin has your order.`;
+  }
+}
 
 update();
 }
